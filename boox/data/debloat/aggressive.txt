@@ -9,6 +9,7 @@ com.onyx.aiassistant
 com.onyx.appmarket
 com.onyx.easytransfer
 com.onyx.igetshop
+com.onyx.android.ksync
 
 # Onyx input methods and dictionary. Only remove these if you have installed a
 # replacement keyboard first -- otherwise you will have no way to type.

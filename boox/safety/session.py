@@ -16,6 +16,7 @@ into a brick if the device reboots.
 
 from __future__ import annotations
 
+import shlex
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -272,7 +273,7 @@ class DeviceSession:
             f"{partition} is in an unknown state and the rollback did not verify",
             remedy=(
                 f"Do NOT reboot. Keep the device in EDL and run:\n"
-                f"    boox rescue restore --backup {backup.parent} --partition {partition}"
+                f"    boox rescue restore --backup {shlex.quote(str(backup.parent))} --partition {partition}"
             ),
         )
 

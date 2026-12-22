@@ -15,7 +15,13 @@ with an EDL cable or mainboard test points:
    nothing, so people write the other slot too — and lose the good copy that was
    their fallback.
 
-Everything below is arranged around those two, plus the ordinary failures: a bad
+A third was seen first-hand on a Go Color 7 (Gen II): the **active slot was B, and
+slot B had no operating system in it**. Both boot images were untouched stock.
+Restoring boot would not have helped. The tool does not detect this yet, so check
+the slot flags and the sizes of the `*_b` logical partitions before writing
+anything. See [the field notes](docs/FIELD-NOTES-gocolor7_2.md).
+
+Everything below is arranged around the first two, plus the ordinary failures: a bad
 cable, a truncated file, a crash halfway through.
 
 ## 1. Preflight — prove the escape hatch before you need it
@@ -43,7 +49,7 @@ expires after an hour, and carries whether a backup and stock firmware exist.
 
 A write requires both:
 
-- **A verified device backup.** Every partition read *twice* and compared, then
+- **A verified device backup.** Every partition in the profile's `backup_set` read *twice* and compared, then
   hashed into a `manifest.json` that records the device identity, the partition
   table, and the active slot. `boox backup` refuses to finish if the images do
   not match their own manifest.
@@ -53,6 +59,14 @@ A write requires both:
 They cover different things. Firmware gives a reference that did not come from
 your possibly-already-broken tablet. The backup covers the partitions firmware
 never contains: `devinfo`, `frp`, `persist`, `modemst1/2`, `fsg`.
+
+Firmware must be the **exact version installed**, not merely the same or newer: on
+a locked bootloader the signed vbmeta holds the hash of boot, dtbo and recovery.
+`rescue restore --from-golden` does not check this yet, so compare versions first.
+Onyx also removes old firmware, so the backup may be your only matching copy.
+
+Avoid `edl rl` for whole-device dumps. It corrupted `super` and truncated
+`recovery_a` in our use. Read sector ranges twice and compare them instead.
 
 If you accept having only the backup, `--allow-missing-golden` says so
 explicitly. It is not the default.
@@ -157,8 +171,9 @@ scenario where you want one is the scenario where you cannot order one and wait.
 
 # Hardware checklist
 
-**Nobody has run this against a physical Go Color 7 Gen II yet.** The profile
-ships `verified = false` for exactly that reason. Preflight measures your actual
+**Only the read-only part has been run on a physical Go Color 7 Gen II**: detection,
+the loader, firmware extraction and backup (steps 1–4). Steps 5–9 have not been
+run, so the profile ships `verified = false`. Preflight measures your actual
 device rather than trusting the profile, so the safety gates hold either way —
 but the steps below are how you establish that the profile itself is right, in
 an order where each step is recoverable from the one before.

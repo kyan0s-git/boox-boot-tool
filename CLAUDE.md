@@ -31,7 +31,7 @@ Co-authored-by: Claude Opus 5 <noreply@anthropic.com>
 ## Testing
 
 ```bash
-python3 -m pytest tests/ -q      # 127 tests, no hardware needed
+python3 -m pytest tests/ -q      # 133 tests, no hardware needed
 python3 -m pyflakes boox tests
 ```
 

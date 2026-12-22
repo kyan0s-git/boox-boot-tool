@@ -80,6 +80,23 @@ def installed(adb: Adb) -> set[str]:
     }
 
 
+def hidden(adb: Adb) -> list[str]:
+    """Packages on the system image that are uninstalled for the current user.
+
+    Read from the device rather than from the tier lists, so packages removed
+    with ``--package`` are restored too.
+    """
+    result = adb.shell("pm list packages -u", timeout=120)
+    if not result.ok:
+        raise BooxError(f"could not list packages:\n{result.tail()}")
+    known = {
+        line.strip().removeprefix("package:")
+        for line in result.stdout.splitlines()
+        if line.strip().startswith("package:")
+    }
+    return sorted(known - installed(adb))
+
+
 def run(
     adb: Adb,
     tiers: list[str],

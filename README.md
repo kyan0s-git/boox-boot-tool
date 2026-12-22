@@ -10,6 +10,17 @@ supported through a declarative profile format.
 > device in a way that needs an EDL cable or mainboard test points to recover.
 > Nothing else here goes near the boot chain, and root does not require it.
 
+## Tested on real hardware so far
+
+One Go Color 7 (Gen II) was recovered, backed up, debloated and hardened in
+December 2026. It was bricked by its **active slot pointing at an empty slot B**,
+not by a bad boot image. Rooting was not attempted, so `boox root` is still
+untested on this model. Details, including what did not work, are in
+[docs/FIELD-NOTES-gocolor7_2.md](docs/FIELD-NOTES-gocolor7_2.md).
+
+If you only want less Onyx software and no unprompted traffic, you may not need
+root: that tablet got there without it.
+
 ## Why this is not a normal rooting tool
 
 On this hardware the usual route does not exist:
@@ -24,13 +35,15 @@ On this hardware the usual route does not exist:
   nothing at all, which has confused people into writing both and losing their
   fallback.
 
-Two documented ways people have bricked these tablets:
+Documented ways people have bricked these tablets:
 
-1. writing a boot image taken from a **different Boox model**, and
+1. writing a boot image taken from a **different Boox model**,
 2. **slot confusion** — writing the inactive slot, seeing no effect, then
-   overwriting the good slot too.
+   overwriting the good slot too, and
+3. **an empty active slot** — the device is told to boot a slot that holds no
+   operating system. This is the one we have seen first-hand.
 
-Both are designed against directly. See [SAFETY.md](SAFETY.md).
+The first two are designed against directly. The third is not detected yet. See [SAFETY.md](SAFETY.md).
 
 ## Install
 
@@ -57,18 +70,21 @@ Or step by step:
 boox doctor                 # what can the tool reach? is the journal clean?
 boox loader fetch           # download an EDL loader for this model
 boox firmware fetch         # official firmware, as an independent reference
-boox backup                 # full verified backup — required before any write
+boox backup                 # verified backup of the boot-critical partitions — required before any write
 boox root prepare           # stage the stock image for Magisk to patch
 #   ... patch it in the Magisk app on the tablet ...
 boox root apply             # verify hard, then write the active slot
 ```
 
-Then, once rooted:
+Debloating and the settings part of hardening do not need root:
 
 ```bash
 boox debloat --tier safe --tier aggressive
-boox harden --all
+boox debloat --package com.onyx.mail     # just this one package
+boox harden --settings
 ```
+
+Once rooted, `boox harden --all` also builds the hosts module.
 
 Every command takes `--dry-run`, which prints the exact EDL invocations and all
 verification results without writing anything.
@@ -86,7 +102,7 @@ boox rescue restore --partition boot_a
 | Command | |
 |---|---|
 | `doctor` | environment, device, journal; `--preflight` also tests the EDL read/write path |
-| `backup` | reads every partition twice, hashes it, writes a manifest binding it to this device |
+| `backup` | reads every partition in the profile's `backup_set` twice (not `super` or the modem), hashes it, writes a manifest binding it to this device |
 | `firmware` | Onyx `update.upx` → AES-CFB decrypt → `payload.bin` → stock images |
 | `verify` | run the verifier against any image, without a device attached |
 | `root` | choose the ramdisk-bearing partition, stage it, verify what Magisk returns, write it |
@@ -102,16 +118,22 @@ Debloating never deletes anything. It uses `pm uninstall --user 0`, which hides
 a package from the current user and is undone with
 `boox debloat --restore <package>`. A protected list is enforced in code —
 on these devices the Onyx launcher is also the settings UI, so removing it
-leaves a tablet you cannot configure.
+leaves a tablet you cannot configure. The updater is protected too, because
+removing it also removes manual updates. `--restore-all` brings back every package
+hidden for the current user, including ones this tool did not remove.
 
 Hardening has three layers:
 
 - **settings** — moves NTP and connectivity checks off Chinese endpoints. No root.
-- **hosts** — a systemless Magisk module null-routing Onyx's telemetry and cloud
+  On firmware 4.1.1 the Onyx launcher rewrites some of these at every start, so
+  they need re-applying or a helper app.
+- **hosts** — optional, and only if rooted: a systemless Magisk module null-routing Onyx's telemetry and cloud
   domains. Needs root, writes no partition, uninstalling the module undoes it.
 - **firewall** — yours to configure. A hosts file cannot block `119.23.143.188`,
   which Onyx reaches directly by IP over plain HTTP and which receives the
-  device's MAC address. Use AFWall+ or NetGuard, and add an explicit deny.
+  device's MAC address. Use AFWall+ (root) or
+  NetGuard (no root), and add an explicit deny. NetGuard needs Android's Always-on
+  VPN enabled or it may not start at boot.
 
 Blocking these disables Boox account sync, the app store and OTA checks. That is
 the intended effect.

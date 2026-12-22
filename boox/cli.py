@@ -363,7 +363,7 @@ def cmd_debloat(args) -> int:
         debloat_ops.restore(adb, args.restore, dry_run=ctx.dry_run)
         return 0
     if args.restore_all:
-        debloat_ops.restore(adb, debloat_ops.all_known_packages(), dry_run=ctx.dry_run)
+        debloat_ops.restore(adb, debloat_ops.hidden(adb), dry_run=ctx.dry_run)
         return 0
 
     result = debloat_ops.run(
@@ -522,7 +522,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("debloat", help="disable packages for the current user (reversible)")
     p.add_argument("--tier", action="append", default=None, choices=list(debloat_ops.TIERS))
-    p.add_argument("--package", action="append", help="also disable this package")
+    p.add_argument("--package", action="append", help="disable this package; without --tier, only the named packages")
     p.add_argument("--keep", action="append", help="do not disable this package")
     p.add_argument("--restore", action="append", help="re-enable a package")
     p.add_argument("--restore-all", action="store_true")
@@ -564,7 +564,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "tier", None) is None and getattr(args, "command", "") == "debloat":
-        args.tier = ["safe"]
+        # Naming packages means just those packages, not those plus a whole tier.
+        args.tier = [] if args.package else ["safe"]
     try:
         return args.func(args)
     except BooxError as exc:

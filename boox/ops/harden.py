@@ -75,6 +75,10 @@ def apply_settings(adb: Adb, *, dry_run: bool = False) -> SettingsResult:
             failed[key] = result.tail(2)
             warn(f"{key}: {result.tail(1)}")
     ok(f"{len(applied)} settings applied" + (f", {len(failed)} failed" if failed else ""))
+    warn(
+        "on Go Color 7 Gen II firmware 4.1.1 the Onyx launcher rewrites ntp_server and the "
+        "captive-portal URL at every start, so these do not survive a reboot on their own"
+    )
     return SettingsResult(applied, failed)
 
 

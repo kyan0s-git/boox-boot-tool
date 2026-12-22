@@ -5,6 +5,10 @@
 com.onyx
 com.onyx.android.launcher
 
+# The updater. Removing it also removes manual updates; turn off its automatic
+# check in Settings instead.
+com.onyx.android.onyxotaservice
+
 # Android core
 android
 com.android.settings

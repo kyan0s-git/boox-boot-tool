@@ -93,6 +93,11 @@ def query_latest(
     if not isinstance(payload, dict):
         raise FirmwareError(f"unexpected response shape from the update server: {data!r}")
 
+    return parse_release(payload, model)
+
+
+def parse_release(payload: dict, model: str) -> FirmwareRelease:
+    """Turn the update server's ``data`` object into a release."""
     urls = _first(payload, "downloadUrlList", "downloadUrls", default=None)
     if isinstance(urls, list) and urls:
         download_url = urls[0]
@@ -109,7 +114,7 @@ def query_latest(
 
     return FirmwareRelease(
         model=model,
-        version=str(_first(payload, "versionName", "version", default="unknown")),
+        version=str(_first(payload, "versionName", "version", "buildDisplayId", default="unknown")),
         build_number=int(_first(payload, "buildNumber", "versionCode", default=0) or 0),
         url=str(download_url),
         size=_first(payload, "size", "fileSize"),
