@@ -87,3 +87,31 @@ and the profile stays `verified = false`.
   564 to 535 ms, Capy Reader 362 to 329 ms.
 - Animations were already off, and the processor was about 99% idle. A load average near 5
   is normal here: five e-ink driver threads sit in uninterruptible sleep.
+
+## Launcher (no root)
+
+On 2026-12-22 the stock Onyx launcher was replaced with Kvaesitso
+(`de.mm20.launcher2.release`, F-Droid) and set as the default home. App install
+and configuration only — no partition write. Folders were replaced with
+Kvaesitso's tags. This is a user-config choice, not part of the recovery; noted
+here only so the record matches the device.
+
+- **Kvaesitso over Lawnchair + KWGT.** KWGT needs a Google Play sign-in to use
+  its widgets; Kvaesitso has its own clock/media widgets and no account, so it
+  replaced both.
+- **Server Keeper was left in place.** Whether `com.onyx` still rewrites
+  `ntp_server` now that it is no longer the home launcher was not re-measured, so
+  the helper stays as insurance. The setting-rewrite behaviour above was observed
+  while Onyx was the home.
+- **Icon pack must match the theme.** On the Light (white) e-ink theme the white
+  Arcticons pack (`com.donnnno.arcticons`) is invisible; the black variant
+  (`com.donnnno.arcticons.light`, "Arcticons Black") is the one that shows. The
+  icon cache regenerates for ~1 minute after a change — a blank home in that
+  window is not a failure.
+- **The Onyx Music player is a broken MediaSession provider.**
+  `com.onyx.musicplayer` registers a session but leaves PlaybackState and metadata
+  null, so it cannot drive a now-playing widget. A well-behaved FOSS player
+  (Vanilla Music, AntennaPod, NewPipe) is needed for that.
+- **Driving the launcher over adb:** a pulled screenshot places bottom-sheet
+  buttons ~140 px higher than their real position; take true coordinates from
+  `uiautomator dump` instead. Top-of-screen taps map 1:1.
